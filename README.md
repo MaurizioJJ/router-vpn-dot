@@ -174,7 +174,8 @@ isn't routed through it**.
 - The last result survives restarts, but it is only trusted again after a fresh
   check returns the same IP.
 - Failed lookups retry after 15 s, 30 s, 60 s, 5 min, then every 30 min.
-- A network change triggers an immediate re-check.
+- A network change triggers an immediate re-check. The dot keeps its last result
+  while it runs, so a short network blip doesn't flash amber. A failed re-check still does.
 
 ## Switch the router's VPN server
 
