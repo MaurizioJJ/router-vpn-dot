@@ -149,13 +149,15 @@ public class MonitorService extends Service {
   windows=(WindowManager)getSystemService(WINDOW_SERVICE);
   connectivity=getSystemService(ConnectivityManager.class);
   callback=new ConnectivityManager.NetworkCallback(){
-   @Override public void onAvailable(Network n){networkChanged();}
-   @Override public void onLost(Network n){networkChanged();}
+   @Override public void onAvailable(Network n){networkChanged("available");}
+   @Override public void onLost(Network n){networkChanged("lost");}
   };
   try{connectivity.registerDefaultNetworkCallback(callback);}catch(RuntimeException e){Diagnostics.event(this,"Network callback unavailable: "+e);callback=null;}
   main.post(poll); main.post(redraw); main.postDelayed(routerPoll,3000);
  }
- private void networkChanged(){main.post(()->{if(destroyed)return;generation++;requestId++;busy=false;if(pending!=null)pending.cancel(true);checkedAt=0;lastIp="";detail="Network changed; checking";check();});}
+ // The last result stays on screen while the re-check runs: clearing it flashed the amber "unknown" banner for
+ // the half second the check takes. A failed or timed-out re-check (10 s deadline) still turns the status unknown.
+ private void networkChanged(String what){main.post(()->{if(destroyed)return;Diagnostics.event(this,"Network "+what+"; re-checking");generation++;requestId++;busy=false;if(pending!=null)pending.cancel(true);check();});}
  @Override public int onStartCommand(Intent i,int flags,int id){
   if(!Settings.canDrawOverlays(this)){Diagnostics.event(this,"Stopped: overlay permission missing");detail="Overlay permission required";stopSelf();return START_NOT_STICKY;}
   if(!Config.prefs(this).getBoolean("enabled",false)){stopSelf();return START_NOT_STICKY;}
